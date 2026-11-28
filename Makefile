@@ -38,7 +38,7 @@ WITH_ACT ?= 0
 ACT_TEST_ENV = $(if $(filter 1 true yes on,$(WITH_ACT)),RUN_ACT_VALIDATION=1,)
 PYTEST_XDIST_WORKERS ?= auto
 PYTHON_TARGETS ?= novel_ralph_skill tests
-INTERROGATE_TARGETS ?= $(PYTHON_TARGETS)
+INTERROGATE_TARGETS ?= $(PYTHON_TARGETS) scripts
 # Level 2 prints a MISSED row per undocumented definition, which the
 # `interrogate` target fails on: the rounded percentage alone can pass a lone gap.
 INTERROGATE_FLAGS ?= -vv --fail-under 100
