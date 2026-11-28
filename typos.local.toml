@@ -27,6 +27,9 @@ accepted = [
 # generated base no longer ignores inline code, so each one is named here
 # rather than widening the dictionary.
 ignore = [
+  # The vendored uv_gate.py lists uv's short flags (-U, -P, -n) as the string
+  # "UPn"; the file is byte-for-byte canonical, so exempt that one line.
+  '(?m)^FORBIDDEN_SHORT = "UPn"$',
   # Test helpers, test names and fixtures in this repository.
   '\b_normalise\b',
   '\bnormalise\((?:name \+ suffix|got|None)\)',
