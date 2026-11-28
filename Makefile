@@ -2,7 +2,7 @@
 # commit, so a fix is a pin bump. `.github/cv005.toml` holds this repository's
 # only parameters.
 CV005_CONTRACTS_REF ?= 5a99aed78ce68dcebd3052b75c31e6f173162b1e
-CV005_CONTRACTS = $(UV_ENV) $(UV) tool run --python 3.13 --from 'git+https://github.com/leynos/shared-actions@$(CV005_CONTRACTS_REF)\#subdirectory=packages/cv005-contracts' cv005-contracts
+CV005_CONTRACTS = $(UV_ENV) $(UV_GATE) tool --python 3.13 --from 'git+https://github.com/leynos/shared-actions@$(CV005_CONTRACTS_REF)\#subdirectory=packages/cv005-contracts' -- cv005-contracts
 MDLINT ?= markdownlint-cli2
 # `make fmt` and `make check-fmt` call mdtablefix directly. `--git` selects the
 # Markdown files Git tracks and `--include-untracked` adds the untracked files
@@ -15,12 +15,25 @@ MDTABLEFIX_RULES = --wrap --renumber --breaks --ellipsis --fences
 NIXIE ?= nixie
 export PATH := $(HOME)/.local/bin:$(HOME)/.bun/bin:$(PATH)
 UV ?= $(shell command -v uv 2>/dev/null || printf '%s/.local/bin/uv' "$$HOME")
+# Every uv call but the spelling builder's goes through the vendored helper,
+# which cleans the environment, uses the global uv cache, runs offline first and
+# goes online at most once. The builder runs directly at its release tag,
+# because the spelling baseline requires that form and the helper accepts only
+# a full commit. See
+# https://github.com/leynos/shared-actions/tree/main/uv_gate for the contract.
+# `scripts/uv_gate.py` is the shared-actions helper, vendored byte for byte, so
+# update it by copying the canonical file, never by editing it here. The helper
+# finds uv on PATH (outside ~/.lody, which it removes), so there is no UV
+# override: put the uv you want first. It needs python3 3.9 or newer. A uv
+# that reports only `Git operation failed` for a Git source missing from the
+# cache is not retried online: warm the cache once with `uv tool run`.
+UV_GATE ?= python3 scripts/uv_gate.py
 USER_CARGO := $(HOME)/.cargo/bin/cargo
 USER_WHITAKER := $(HOME)/.local/bin/whitaker
 USER_BIN_PATH := $(HOME)/.cargo/bin:$(HOME)/.local/bin:$(HOME)/.bun/bin
 TOOLS = $(MDLINT)
 VENV_TOOLS = pytest
-UV_ENV = PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1 UV_CACHE_DIR=.uv-cache UV_TOOL_DIR=.uv-tools
+UV_ENV = PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1
 WITH_ACT ?= 0
 ACT_TEST_ENV = $(if $(filter 1 true yes on,$(WITH_ACT)),RUN_ACT_VALIDATION=1,)
 PYTEST_XDIST_WORKERS ?= auto
@@ -29,11 +42,11 @@ INTERROGATE_TARGETS ?= $(PYTHON_TARGETS)
 # Level 2 prints a MISSED row per undocumented definition, which the
 # `interrogate` target fails on: the rounded percentage alone can pass a lone gap.
 INTERROGATE_FLAGS ?= -vv --fail-under 100
-INTERROGATE ?= $(UV_ENV) $(UV) run interrogate
+INTERROGATE ?= $(UV_ENV) $(UV_GATE) run -- interrogate
 PYLINT_PYTHON ?= pypy@3.12
 PYLINT_VERSION ?= 4.0.9
 PYLINT_TARGETS ?= $(PYTHON_TARGETS)
-PYLINT = $(UV_ENV) $(UV) tool run --managed-python --python $(PYLINT_PYTHON) --from 'pylint==$(PYLINT_VERSION)' pylint
+PYLINT = $(UV_ENV) $(UV_GATE) tool --managed-python --python $(PYLINT_PYTHON) --from 'pylint==$(PYLINT_VERSION)' -- pylint
 
 # why: git worktree/checkout/rebase rewrites source-file mtimes, which can make a
 # stale timestamp-validated __pycache__/*.pyc in the tracked tree compare as
@@ -42,7 +55,7 @@ PYLINT = $(UV_ENV) $(UV) tool run --managed-python --python $(PYLINT_PYTHON) --f
 # runs). Purging tracked-tree bytecode caches in `build` settles the editable
 # install so `test` always imports the source as written. Scoped to
 # $(PYTHON_TARGETS); never touches .venv or the uv cache.
-PURGE_TREE_BYTECODE = $(UV_ENV) $(UV) run python -c "import pathlib, shutil, sys; [shutil.rmtree(d, ignore_errors=True) for t in sys.argv[1:] for d in pathlib.Path(t).rglob('__pycache__')]" $(PYTHON_TARGETS)
+PURGE_TREE_BYTECODE = $(UV_ENV) $(UV_GATE) run -- python -c "import pathlib, shutil, sys; [shutil.rmtree(d, ignore_errors=True) for t in sys.argv[1:] for d in pathlib.Path(t).rglob('__pycache__')]" $(PYTHON_TARGETS)
 
 
 .PHONY: help all audit clean build build-release lint lint-python fmt check-fmt \
@@ -59,17 +72,14 @@ define ensure_uv
 	}
 endef
 
-.venv: pyproject.toml
+build: ## Build virtual-env and install deps
 	$(call ensure_uv)
-	$(UV_ENV) $(UV) venv --clear
-
-build: .venv ## Build virtual-env and install deps
-	$(UV_ENV) $(UV) sync --group dev
+	$(UV_ENV) $(UV_GATE) prepare --group dev
 	$(PURGE_TREE_BYTECODE)
 
 build-release: ## Build artefacts (sdist & wheel)
 	$(call ensure_uv)
-	$(UV_ENV) $(UV) run python -m build --sdist --wheel
+	$(UV_ENV) $(UV_GATE) run -- python -m build --sdist --wheel
 
 clean: ## Remove build artifacts
 	rm -rf build dist *.egg-info \
@@ -86,7 +96,7 @@ define ensure_tool
 endef
 
 define ensure_tool_venv
-	@$(UV_ENV) $(UV) run which $(1) >/dev/null 2>&1 || { \
+	@$(UV_ENV) $(UV_GATE) run -- which $(1) >/dev/null 2>&1 || { \
 	  printf "Error: '%s' is required in the virtualenv, but is not installed\n" "$(1)" >&2; \
 	  exit 1; \
 	}
@@ -106,14 +116,14 @@ endif
 
 
 fmt: build ## Format sources
-	$(UV_ENV) $(UV) run ruff format $(PYTHON_TARGETS)
-	$(UV_ENV) $(UV) run ruff check --select I --fix $(PYTHON_TARGETS)
+	$(UV_ENV) $(UV_GATE) run -- ruff format $(PYTHON_TARGETS)
+	$(UV_ENV) $(UV_GATE) run -- ruff check --select I --fix $(PYTHON_TARGETS)
 
 	$(MDTABLEFIX) --in-place $(MDTABLEFIX_SELECT) $(MDTABLEFIX_RULES)
 	$(MDLINT) --fix "**/*.md"
 
 check-fmt: build ## Verify formatting
-	$(UV_ENV) $(UV) run ruff format --check $(PYTHON_TARGETS)
+	$(UV_ENV) $(UV_GATE) run -- ruff format --check $(PYTHON_TARGETS)
 
 	$(MDTABLEFIX) --check $(MDTABLEFIX_SELECT) $(MDTABLEFIX_RULES)
 
@@ -132,16 +142,16 @@ interrogate: build ## Enforce complete Python docstring coverage
 	  fi
 
 lint-python: build interrogate ## Run Python linters
-	$(UV_ENV) $(UV) run ruff check $(PYTHON_TARGETS)
+	$(UV_ENV) $(UV_GATE) run -- ruff check $(PYTHON_TARGETS)
 	$(PYLINT) $(PYLINT_TARGETS)
 
 
 typecheck: build ## Run typechecking
-	$(UV_ENV) $(UV) run ty --version
-	$(UV_ENV) $(UV) run ty check $(PYTHON_TARGETS)
+	$(UV_ENV) $(UV_GATE) run -- ty --version
+	$(UV_ENV) $(UV_GATE) run -- ty check $(PYTHON_TARGETS)
 
 audit: build ## Audit dependencies for known vulnerabilities
-	$(UV_ENV) $(UV) run pip-audit
+	$(UV_ENV) $(UV_GATE) run -- pip-audit
 
 
 markdownlint: $(MDLINT) ## Lint Markdown files
@@ -161,7 +171,7 @@ nixie: ## Validate Mermaid diagrams
 	$(NIXIE) --no-sandbox
 
 test: build $(VENV_TOOLS) ## Run tests
-	$(UV_ENV) $(ACT_TEST_ENV) $(UV) run pytest -v -n $(PYTEST_XDIST_WORKERS)
+	$(UV_ENV) $(ACT_TEST_ENV) $(UV_GATE) run -- pytest -v -n $(PYTEST_XDIST_WORKERS)
 
 
 .PHONY: test-workflow-contracts
