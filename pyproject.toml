@@ -23,7 +23,7 @@ dev = [
     "cuprum",
     "hypothesis",
     "syrupy",
-    "pytest-bdd>=8.1.0",
+    "pytest-bdd>=9.0.1",
     "pyyaml>=6.0.3",
     "mutmut>=3.6.0",
 ]
