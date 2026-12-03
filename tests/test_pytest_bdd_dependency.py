@@ -26,7 +26,7 @@ if typ.TYPE_CHECKING:
 # why: track the version uv.lock resolves; bump in lockstep with a deliberate
 # upgrade. This exact pin is the re-resolution tripwire for the first
 # behavioural-test dependency (ExecPlan work item 3).
-LOCKED_PYTEST_BDD_VERSION = "8.1.0"
+LOCKED_PYTEST_BDD_VERSION = "9.0.1"
 
 
 def test_pytest_bdd_imports_and_version() -> None:
