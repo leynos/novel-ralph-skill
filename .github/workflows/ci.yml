@@ -46,7 +46,7 @@ jobs:
       - name: Install mdtablefix
         # `make check-fmt` runs `mdtablefix --check --git`; 0.6.1 is the
         # first release with `--check` and `--git`.
-        uses: leynos/shared-actions/.github/actions/install-mdtablefix@46fdc6895e463f3b4eb6f015cdb983ba4b4e705f
+        uses: leynos/shared-actions/.github/actions/install-mdtablefix@51c817c24f20cd5e15376aaabeabd62a54bfc902
         with:
           version: "0.6.1"
 
@@ -64,7 +64,7 @@ jobs:
           globs: '**/*.md'
 
       - name: Install the YAML lint tools
-        uses: leynos/shared-actions/.github/actions/install-yaml-lint@46fdc6895e463f3b4eb6f015cdb983ba4b4e705f
+        uses: leynos/shared-actions/.github/actions/install-yaml-lint@51c817c24f20cd5e15376aaabeabd62a54bfc902
       - name: Run ruff
         run: make lint
 
@@ -90,7 +90,7 @@ jobs:
         # venv with a bare `uv venv`, which takes whatever uv finds first.
         env:
           UV_PYTHON: '3.14'
-        uses: leynos/shared-actions/.github/actions/generate-coverage@46fdc6895e463f3b4eb6f015cdb983ba4b4e705f
+        uses: leynos/shared-actions/.github/actions/generate-coverage@51c817c24f20cd5e15376aaabeabd62a54bfc902
         with:
           python-source: ./novel_ralph_skill
           output-path: coverage.xml
