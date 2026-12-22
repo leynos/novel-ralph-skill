@@ -39,7 +39,7 @@ _MANIFEST_CHAPTERS = 3
 
 
 @contextlib.contextmanager
-def _chdir(target: Path) -> cabc.Iterator[None]:
+def _chdir(target: Path) -> cabc.Generator[None]:
     """Change directory to ``target`` for the block, restoring it afterwards."""
     prior = Path.cwd()
     os.chdir(target)
