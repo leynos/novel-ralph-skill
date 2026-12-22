@@ -303,7 +303,7 @@ def clear_pending_turn(document: TOMLDocument) -> None:
 @contextlib.contextmanager
 def pending_turn(
     path: Path, *, operation: str, paths: cabc.Sequence[str]
-) -> cabc.Iterator[TOMLDocument]:
+) -> cabc.Generator[TOMLDocument]:
     """Bracket a multi-file mutation with a ``[pending_turn]`` intent record.
 
     Loads ``state.toml`` from ``path``, writes a ``[pending_turn]`` record

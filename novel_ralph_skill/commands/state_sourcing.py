@@ -219,7 +219,7 @@ def _draft_read_error(reported_dir: pathlib.Path) -> StateInputError:
 
 
 @contextlib.contextmanager
-def draft_read_guard(reported_dir: pathlib.Path) -> cabc.Iterator[None]:
+def draft_read_guard(reported_dir: pathlib.Path) -> cabc.Generator[None]:
     """Translate a draft-read fault under ``reported_dir`` to exit ``3``.
 
     The single home for the ``try/except STATE_INPUT_ERRORS → _draft_read_error``
