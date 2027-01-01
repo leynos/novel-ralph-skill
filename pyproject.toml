@@ -326,7 +326,13 @@ pytest_add_cli_args_test_selection = ["tests/"]
 # that venv by construction — so the installed-binary e2e tier cannot
 # exercise mutants and would abort the baseline instead; the in-process
 # tests cover the same command surface.
-pytest_add_cli_args = ["-m", "not slow"]
+pytest_add_cli_args = [
+    "-m",
+    "not slow",
+    # Judges the project's own source, so against mutmut's copy it fails on
+    # mutmut's additions.
+    "--deselect=tests/test_interrogate_target.py::test_a_documented_package_passes_the_real_gate",
+]
 # mutmut copies only tests/, pyproject.toml, and the source paths into its
 # mutants/ working copy. The suite also reads these repo-root paths at
 # runtime: the Makefile (test_interrogate_gate), docs/ (the drift guards and
