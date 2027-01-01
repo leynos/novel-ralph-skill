@@ -332,6 +332,10 @@ pytest_add_cli_args = [
     # Judges the project's own source, so against mutmut's copy it fails on
     # mutmut's additions.
     "--deselect=tests/test_interrogate_target.py::test_a_documented_package_passes_the_real_gate",
+    # Judges the project's own source, so against mutmut's copy it fails on
+    # mutmut's additions.
+    "--deselect=tests/test_interrogate_target.py::test_an_undocumented_function_fails_the_real_gate",
+    "--deselect=tests/test_interrogate_target.py::test_a_gap_hidden_by_rounding_still_fails_the_target",
 ]
 # mutmut copies only tests/, pyproject.toml, and the source paths into its
 # mutants/ working copy. The suite also reads these repo-root paths at
