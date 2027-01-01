@@ -58,10 +58,12 @@ def _absolutise_mutmut_source_paths() -> None:
     directory.
     """
     try:
-        from mutmut.configuration import Config
+        from mutmut import configuration as settings
     except ImportError:  # pragma: no cover - mutmut absent in plain runs
         return
-    configuration = Config.get()
+    # mutmut 3.10 reads its settings through ``config()``; 3.6 used ``Config.get()``.
+    load = getattr(settings, "config", None) or settings.Config.get
+    configuration = load()
     configuration.source_paths = [path.resolve() for path in configuration.source_paths]
 
 
